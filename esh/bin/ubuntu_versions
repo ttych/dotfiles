@@ -1,0 +1,16 @@
+#!/bin/sh
+
+_curl()
+{
+  curl --fail --silent --show-error --location "$@"
+}
+
+ubuntu_dev_title="DEVelopment versions :"
+printf "%s\n" "$ubuntu_dev_title"
+printf '%*s\n' "${#ubuntu_dev_title}" '' | tr ' ' '='
+_curl https://changelogs.ubuntu.com/meta-release-development | grep -E '^(Dist|Version|Supported):'
+
+ubuntu_release_title="RELEASE versions :"
+printf "%s\n" "$ubuntu_release_title"
+printf '%*s\n' "${#ubuntu_release_title}" '' | tr ' ' '='
+_curl https://changelogs.ubuntu.com/meta-release | grep -E '^(Dist|Version|Supported):' | tail -6
