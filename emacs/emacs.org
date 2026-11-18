@@ -87,12 +87,12 @@ debug mode inheritance
 ** startup time
 
 #+begin_src emacs-lisp
-  (defun temc/display-startup-time ()
+  (defun temacs/display-startup-time ()
     (message "> Emacs loaded in %s seconds with %d garbage collections."
              (emacs-init-time "%.2f")
              gcs-done))
 
-  (add-hook 'emacs-startup-hook #'temc/display-startup-time)
+  (add-hook 'emacs-startup-hook #'temacs/display-startup-time)
 #+end_src
 
 ** directories
@@ -239,17 +239,23 @@ Configure straight
     (straight-use-package-by-default t)
     (straight-check-for-modifications '(check-on-save))
     (straight-vc-git-default-protocol 'https)
-    :bind ("C-x P u" . temc/straight-update-all)
+    :bind ("C-x P u" . temacs/straight-update-all)
     :config
-    (defun temc/straight-update-all ()
+    (defun temacs/straight-update-all ()
       "Update Packages managed by straight.el"
       (interactive)
       (message "Upgrading all packages...")
       (straight-pull-recipe-repositories)
       (straight-pull-all)
-      (straight-rebuild-all)
+      ;; (straight-rebuild-all)
+      (straight-check-all)
       (message "All packages upgraded!")
       )
+    (defun temacs/straight-freeze ()
+      "Save current straight package versions."
+      (interactive)
+      (straight-freeze-versions)
+      (message "Straight versions frozen!"))
     )
 #+end_src
 
@@ -283,12 +289,12 @@ alternative to package-menu
     )
 #+end_src
 
-** temc
+** temacs
 
 *** notification
 Add advice to suppress messages
 #+begin_src emacs-lisp
-  (defun temc/no-msg (orig-func &rest args)
+  (defun temacs/no-msg (orig-func &rest args)
     "Suppress messages arround function."
     (let ((inhibit-message t))
       (apply orig-func args)))
@@ -299,7 +305,7 @@ Add advice to suppress messages
   (defvar *protected-buffers* '("*scratch*" "*Messages*")
     "Buffers that cannot be killed.")
 
-  (defun temc/protect-protected-buffers ()
+  (defun temacs/protect-protected-buffers ()
     "Protects some buffers from being killed."
     (dolist (buffer *protected-buffers*)
       (with-current-buffer buffer
@@ -308,13 +314,13 @@ Add advice to suppress messages
 
 *** edit
 #+begin_src emacs-lisp
-  (defun temc/open-line-below ()
+  (defun temacs/open-line-below ()
     (interactive)
     (end-of-line)
     (newline)
     (indent-for-tab-command))
 
-  (defun temc/open-line-above ()
+  (defun temacs/open-line-above ()
     (interactive)
     (beginning-of-line)
     (newline)
@@ -324,10 +330,10 @@ Add advice to suppress messages
 
 *** macro
 #+begin_src emacs-lisp
-  (defvar temc/macros-file (expand-file-name "macros.el" user-emacs-directory)
+  (defvar temacs/macros-file (expand-file-name "macros.el" user-emacs-directory)
     "File where named macros are stored.")
 
-  (defun temc/macro-save-named (macro-name)
+  (defun temacs/macro-save-named (macro-name)
     "Save a named macro to the macro file.
   Interactively, prompt for the macro name."
     (interactive "sMacro name: ")
@@ -338,8 +344,8 @@ Add advice to suppress messages
       (if macro-def
           (progn
             ;; Create directory if it doesn't exist
-            (unless (file-exists-p (file-name-directory temc/macros-file))
-              (make-directory (file-name-directory temc/macros-file) t))
+            (unless (file-exists-p (file-name-directory temacs/macros-file))
+              (make-directory (file-name-directory temacs/macros-file) t))
 
             ;; Save the macro
             (with-temp-buffer
@@ -348,8 +354,8 @@ Add advice to suppress messages
               (insert ";; Saved macros - DO NOT EDIT MANUALLY\n\n")
 
               ;; Load existing macros if the file exists
-              (when (file-exists-p temc/macros-file)
-                (insert-file-contents temc/macros-file))
+              (when (file-exists-p temacs/macros-file)
+                (insert-file-contents temacs/macros-file))
 
               ;; Remove existing definition if present
               (goto-char (point-min))
@@ -369,16 +375,16 @@ Add advice to suppress messages
               (insert (format "   %S)\n" macro-def))
 
               ;; Write the file
-              (write-region (point-min) (point-max) temc/macros-file))
+              (write-region (point-min) (point-max) temacs/macros-file))
 
-            (message "Saved macro '%s' to %s" macro-name temc/macros-file))
+            (message "Saved macro '%s' to %s" macro-name temacs/macros-file))
         (message "No macro named '%s' found. Create one with 'M-x kmacro-name-last-macro' first." macro-name))))
 
-  (defun temc/macros-load ()
+  (defun temacs/macros-load ()
     "Load saved macros from the macro file."
-    (when (file-exists-p temc/macros-file)
-      (load-file temc/macros-file)
-      (message "Loaded macros from %s" temc/macros-file)))
+    (when (file-exists-p temacs/macros-file)
+      (load-file temacs/macros-file)
+      (message "Loaded macros from %s" temacs/macros-file)))
 #+end_src
 
 **** notes
@@ -405,12 +411,12 @@ To save macro:
 
 *** scratch
 #+begin_src emacs-lisp
-  (defun temc/scratch-goto ()
+  (defun temacs/scratch-goto ()
     "Switch to the *scratch* buffer."
     (interactive)
     (switch-to-buffer "*scratch*"))
 
-  (defun temc/scratch-new (&optional mode)
+  (defun temacs/scratch-new (&optional mode)
     "Create a scratch buffer with the specified MODE (or initial-major-mode)."
     (interactive)
     (let ((bufname (generate-new-buffer-name "*scratch*"))
@@ -423,10 +429,13 @@ To save macro:
 
 #+begin_src emacs-lisp
   (use-package emacs
+    :config
+    (define-key global-map (kbd "M-*") (make-sparse-keymap))
+    (define-key global-map (kbd "<f12>") (make-sparse-keymap))
     :hook
     (
-     (after-init . temc/protect-protected-buffers)
-     (after-init . temc/macros-load)
+     (after-init . temacs/protect-protected-buffers)
+     (after-init . temacs/macros-load)
     )
     :bind
     (
@@ -441,7 +450,7 @@ To save macro:
      ("<f9>" . magit-status)
      ("M-<f9>" . magit-file-dispatch)
      ;; ("<f12>" . named-term)
-     ("M-<f12>" . temc/scratch-new)
+     ("M-<f12>" . temacs/scratch-new)
 
      ("C-x B" . ibuffer)
 
@@ -567,11 +576,11 @@ To save macro:
     ;; edit
     (require-final-newline t)
     :config
-    (defun temc/save-buffer-if-needed ()
+    (defun temacs/save-buffer-if-needed ()
       (when (and buffer-file-name (buffer-modified-p))
         (save-buffer)))
     ;; save on focus loss
-    ;; (add-hook 'focus-out-hook #'temc/save-buffer-if-needed)
+    ;; (add-hook 'focus-out-hook #'temacs/save-buffer-if-needed)
     )
 #+end_src
 
@@ -593,7 +602,7 @@ To save macro:
     :config
     (bookmark-maybe-load-default-file)
 
-    (advice-add 'bookmark-save :around 'temc/no-msg)
+    (advice-add 'bookmark-save :around 'temacs/no-msg)
     ;; (advice-add 'bookmark-write-file :around 'emct/no-msg)
     )
 #+end_src
@@ -761,8 +770,8 @@ To save macro:
 
     (run-at-time nil (* 5 60) 'recentf-save-list)
 
-    (advice-add 'recentf-save-list :around 'temc/no-msg)
-    (advice-add 'recentf-cleanup :around 'temc/no-msg)
+    (advice-add 'recentf-save-list :around 'temacs/no-msg)
+    (advice-add 'recentf-cleanup :around 'temacs/no-msg)
     )
 #+end_src
 
@@ -1077,18 +1086,18 @@ Enable Magit-todos for showing TODOs in magit-status
   (use-package org
     :defer t
     :commands (org-capture org-agenda org-schedule)
-    :bind (
-           ("C-x O a" . org-agenda)
-           ("C-x O c" . org-capture)
-           ("C-x O d" . org-deadline)
-           ("C-x O E" . org-set-effort)
-           ("C-x O l" . org-todo-list)
-           ("C-x O o" . org-open-at-point)
-           ("C-x O P" . org-set-property)
-           ("C-x O s" . org-schedule)
-           ("C-x O t" . org-set-tags-command)
-           ("C-x O T" . org-time-stamp)
-           )
+    :bind (:prefix-map temacs/org-prefix-map
+           :prefix "<f12> o"
+                   ("a" . org-agenda)
+                   ("c" . org-capture)
+                   ("d" . org-deadline)
+                   ("E" . org-set-effort)
+                   ("l" . org-todo-list)
+                   ("o" . org-open-at-point)
+                   ("P" . org-set-property)
+                   ("s" . org-schedule)
+                   ("t" . org-set-tags-command)
+                   ("T" . org-time-stamp))
     :custom
     (org-hide-leading-stars t)
     (org-startup-indented t)
@@ -1341,10 +1350,10 @@ Enable Magit-todos for showing TODOs in magit-status
             (:lexical . "yes")))
 
     (add-hook 'org-mode-hook
-          (lambda ()
-            (set-face-attribute 'org-block nil :background nil)
-            (set-face-attribute 'org-block-begin-line nil :background nil)
-            (set-face-attribute 'org-block-end-line nil :background nil)))
+              (lambda ()
+                (set-face-attribute 'org-block nil :background 'unspecified)
+                (set-face-attribute 'org-block-begin-line nil :background 'unspecified)
+                (set-face-attribute 'org-block-end-line nil :background 'unspecified)))
     )
 #+end_src
 
