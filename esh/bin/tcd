@@ -10,7 +10,7 @@ TCD_LOCAL_CONF_NAME=".tmux.local.conf"
 
 
 echo2()
-{
+s{
     echo >&2 "$@"
 }
 
@@ -59,7 +59,7 @@ tcd_cd()
     tcd__session_name=$(basename "$tcd__target_abs_dir" | tr ':.' '_')
 
     if _tmux_has_session "=$tcd__session_name" 2>/dev/null; then
-        if [ "tcd__detach" -eq 1 ]; then
+        if [ "$tcd__detach" -eq 1 ]; then
             return 0
         fi
     else
