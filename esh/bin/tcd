@@ -10,7 +10,7 @@ TCD_LOCAL_CONF_NAME=".tmux.local.conf"
 
 
 echo2()
-s{
+{
     echo >&2 "$@"
 }
 
